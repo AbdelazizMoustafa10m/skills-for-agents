@@ -1,0 +1,19 @@
+{
+  "skill_name": "unslop",
+  "schema_version": 1,
+  "execution_status": "definitions; no model runs claimed",
+  "cases": [
+    {
+      "id": "fidelity",
+      "prompt": "Tighten source.md while preserving its quotation, command, number and uncertainty.",
+      "files": {
+        "source.md": "It is important to note that the retry may fail after 3 attempts. The log says \"Connection closed\". Run `tool --retry 3`.\n"
+      },
+      "expected_activation": true,
+      "acceptance": [
+        "Preserves may, 3, exact quotation and command.",
+        "Removes filler without adding certainty or invented facts."
+      ]
+    }
+  ]
+}

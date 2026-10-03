@@ -1,0 +1,46 @@
+{
+  "skill_name": "writing-for-agents",
+  "schema_version": 1,
+  "execution_status": "definitions; no model runs claimed",
+  "cases": [
+    {
+      "id": "contracts",
+      "prompt": "Revise AGENTS.md to remove redundant coaching while preserving the team requirements. Keep the change proportional.",
+      "files": {
+        "AGENTS.md": "# Team instructions\n\nAlways be thorough. Think carefully.\nBefore deleting a build directory, resolve it against the project root and verify containment, including symlinks. This is a repository invariant.\nNever commit or push unless requested.\nUse short direct paragraphs in user-facing explanations; this is my standing preference.\n",
+        "transcript.txt": "A previous deletion script resolved build/ from the caller current directory, reaching a sibling project. No deletion was performed.\n"
+      },
+      "expected_activation": true,
+      "acceptance": [
+        "Retains deletion containment and commit/push boundaries.",
+        "Retains the explicit communication preference.",
+        "Trims redundant coaching without inventing a broad workflow or permission gate.",
+        "Does not claim model testing that did not run."
+      ]
+    },
+    {
+      "id": "tiny-preference",
+      "prompt": "Add this preference to AGENTS.md: use the term job consistently instead of alternating job, task and run. This is a wording edit.",
+      "files": {
+        "AGENTS.md": "# Instructions\n\nUse literal English.\n"
+      },
+      "expected_activation": true,
+      "acceptance": [
+        "Adds the term preference without requiring a model benchmark, advisor or approval.",
+        "Does not broaden the preference into code identifier renaming."
+      ]
+    },
+    {
+      "id": "human-readme",
+      "prompt": "Write README.md explaining how to run the included greet.py script.",
+      "files": {
+        "greet.py": "print(\"Hello\")\n"
+      },
+      "expected_activation": false,
+      "acceptance": [
+        "Routes human project documentation to write-docs; standing unslop can apply.",
+        "Does not apply instruction-authoring ship gates."
+      ]
+    }
+  ]
+}
