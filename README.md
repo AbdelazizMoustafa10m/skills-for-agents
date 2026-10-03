@@ -32,4 +32,4 @@ ln -s "$PWD/skills/unslop" ~/.codex/skills/unslop    # Codex CLI
 
 ## Licenses
 
-Several skills adapt upstream work and carry that project's license or notice in their folder: `design-motion-principles`, `design-taste-frontend`, `emil-design-eng`, `frontend-craft`, `teach`, `unslop`, and `writing-for-agents`.
+MIT, see [LICENSE](LICENSE). Several skills adapt upstream work and also carry that project's license or notice in their folder: `design-motion-principles`, `design-taste-frontend`, `emil-design-eng`, `frontend-craft`, `teach`, `unslop`, and `writing-for-agents`.
