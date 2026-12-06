@@ -4,6 +4,7 @@ Agent skills I use with Claude Code and Codex CLI. Each folder under `skills/` i
 
 | Skill | What it does |
 |---|---|
+| [`be-bold`](skills/be-bold/SKILL.md) | Pursue a result that sounds unreasonable by an approach normally ruled out as too much work, such as a full rewrite or replacing a core assumption. |
 | [`codex-counsel`](skills/codex-counsel/SKILL.md) | Consult OpenAI's Codex CLI (a different model family; default model gpt-6-astra) for an independent, read-only second opinion. |
 | [`codex-implementer`](skills/codex-implementer/SKILL.md) | Delegate hands-on implementation to OpenAI's Codex CLI (a GPT-family coding worker; default model gpt-6-astra) while Claude stays the manager: Claude writes a scoped ticket with checkable acceptance criteria, Codex edits files in a workspace-write sandbox, and Claude reviews the diff, runs the checks, and iterates until it lands. |
 | [`codex-sol`](skills/codex-sol/SKILL.md) | Delegate bounded research, analysis, codebase scouting, or audits to GPT-6.1 Sol through Codex CLI in Fast mode. |
