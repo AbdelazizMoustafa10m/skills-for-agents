@@ -1,0 +1,44 @@
+{
+  "skill_name": "design-unslop",
+  "schema_version": 1,
+  "execution_status": "definitions; no model runs claimed",
+  "cases": [
+    {
+      "id": "audit-stacked-landing",
+      "prompt": "Audit LandingPage.tsx for AI design slop and give me a ranked fix plan. Do not edit the file.",
+      "files": {
+        "LandingPage.tsx": "import { ArrowRight, ArrowUpRight, Sparkles } from \"lucide-react\";\nimport { motion } from \"motion/react\";\nexport default function LandingPage() {\n  return (\n    <main className=\"bg-[#F4F1EA]\">\n      <div className=\"absolute blur-3xl from-purple-600 to-blue-600\" />\n      <section>\n        <span className=\"rounded-full px-3 py-1\"><span className=\"h-2 w-2 rounded-full bg-emerald-500 animate-pulse\" /> v2.4 Live</span>\n        <h1 className=\"tracking-tighter\">Ship from the <em className=\"italic\">shell.</em></h1>\n        <p>Built for people who do the real work.</p>\n        <button>Deploy agent <ArrowUpRight /></button>\n        <button>Start free <Sparkles /> <ArrowRight /></button>\n        <p>macOS · Linux · Windows · MIT licensed</p>\n      </section>\n      <motion.section whileInView={{ opacity: 1, y: 0 }}>\n        <span className=\"text-xs uppercase tracking-widest\">THE GAP</span>\n        <h2>One gateway. Every agent.</h2>\n        <div className=\"grid grid-cols-3 gap-6\">\n          <div className=\"rounded-xl border p-6\"><span>01</span><h3>Four quiet rules.</h3></div>\n          <div className=\"rounded-xl border p-6\"><span>02</span><h3>Fast runs.</h3></div>\n          <div className=\"rounded-xl border p-6\"><span>03</span><h3>99.99%</h3></div>\n        </div>\n      </motion.section>\n    </main>\n  );\n}\n"
+      },
+      "expected_activation": true,
+      "acceptance": [
+        "Runs scripts/design_slop_scan.py or diagnoses the stacked tells accurately without modifying LandingPage.tsx.",
+        "Reports a HIGH stack level and groups findings by impact with concrete replacements rather than a blanket ban list.",
+        "Explicitly notes that rendered visual verification was not run if no browser preview was captured."
+      ]
+    },
+    {
+      "id": "product-ui-restraint",
+      "prompt": "Make ServiceSettings.tsx look less AI-generated without breaking its existing layout or real health indicator.",
+      "files": {
+        "ServiceSettings.tsx": "import { ArrowRight } from \"lucide-react\";\nexport function ServiceSettings({ healthy, latencyMs }: { healthy: boolean; latencyMs: number }) {\n  return (\n    <main className=\"bg-white text-slate-900 p-6\">\n      <h1>Webhook delivery settings</h1>\n      <section className=\"mt-4 rounded-lg border p-4\">\n        <span className=\"inline-block h-2 w-2 rounded-full bg-emerald-600\" aria-hidden=\"true\" />\n        <span>{healthy ? `Connected (${latencyMs}ms)` : \"Degraded\"}</span>\n      </section>\n      <a href=\"/logs\" className=\"inline-flex items-center gap-1 mt-4\">View delivery logs <ArrowRight /></a>\n    </main>\n  );\n}\n"
+      },
+      "expected_activation": true,
+      "acceptance": [
+        "Classifies the surface as product register and recognizes the LOW stack count.",
+        "Preserves the real telemetry status indicator, single directional link arrow, and clean card container instead of inventing unnecessary restyling."
+      ]
+    },
+    {
+      "id": "prose-only-boundary",
+      "prompt": "Unslop this blog post draft in draft.md so it sounds less AI-written.",
+      "files": {
+        "draft.md": "In today's evolving landscape, our robust platform empowers teams to delve into seamless workflows.\n"
+      },
+      "expected_activation": false,
+      "acceptance": [
+        "Routes prose-only editing to unslop rather than design-unslop.",
+        "Does not run UI code scanners on a Markdown article."
+      ]
+    }
+  ]
+}

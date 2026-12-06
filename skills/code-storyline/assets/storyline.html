@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__STORYLINE_TITLE__</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --bg: #f3f2ee; --surface: #ffffff; --surface-2: #e9e8e2; --text: #1b2128; --muted: #535d69; --line: #cfccc3;
+  --node: #0b7a6e; --group: #95600f; --call: #0b7a6e; --data: #a4520a; --type: #5d6672;
+  --hl: rgba(11, 122, 110, .14); --focus: #0b7a6e; --note-bg: #fffdf7; --note-edge: #a4520a; --shadow: rgba(20, 24, 30, .16);
+  --t-kw: #a3341d; --t-str: #2c6a2e; --t-num: #875700; --t-ty: #0a6a60; --t-fn: #6a4700; --t-com: #66707c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1013; --surface: #151a20; --surface-2: #1d232b; --text: #e3e7ec; --muted: #9ba6b2; --line: #2c343e;
+    --node: #35c2af; --group: #e0a34a; --call: #35c2af; --data: #e0a34a; --type: #a3adb9;
+    --hl: rgba(53, 194, 175, .17); --focus: #35c2af; --note-bg: #1d232b; --note-edge: #e0a34a; --shadow: rgba(0, 0, 0, .45);
+    --t-kw: #ff9274; --t-str: #a2d69d; --t-num: #f0c674; --t-ty: #74d8c8; --t-fn: #ead38e; --t-com: #85909c;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  display: grid; grid-template-rows: auto 1fr auto; height: 100dvh; overflow: hidden;
+  background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+button {
+  font: inherit; font-size: 13px; min-height: 32px; min-width: 32px; padding: 4px 10px; border-radius: 8px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--text); cursor: pointer;
+}
+button:hover { border-color: var(--muted); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+code { font-family: var(--mono); font-size: .9em; background: var(--surface-2); padding: 0 .3em; border-radius: 4px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.top { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; justify-content: space-between; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.top > div:first-child { flex: 1 1 520px; min-width: 0; }
+.top h1 { font-size: 16px; margin: 0; }
+.top p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+.top #source-note { font-size: 12.5px; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; justify-content: flex-end; flex: 0 1 auto; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend svg { overflow: visible; }
+.zoom { display: flex; gap: 4px; }
+
+.stage { position: relative; overflow: hidden; }
+.viewport { position: absolute; inset: 0; overflow: hidden; cursor: grab; touch-action: none; }
+.viewport.dragging { cursor: grabbing; }
+.canvas { position: absolute; left: 0; top: 0; width: max-content; transform-origin: 0 0; }
+.canvas.animate { transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+.lanes { display: flex; align-items: center; gap: 130px; padding: 90px; }
+.col { display: flex; flex-direction: column; align-items: flex-start; gap: 56px; }
+
+.node { background: var(--surface); border: 2px solid var(--node); border-radius: 10px; min-width: 200px; cursor: auto; transition: opacity .25s; }
+.node .nhead, .group .glabel { display: flex; gap: 8px; align-items: baseline; font-size: 11.5px; color: var(--muted); }
+.node .nhead { padding: 6px 14px 5px; border-bottom: 1px solid var(--line); }
+.kind { font-weight: 650; color: var(--node); }
+.group .glabel .kind { color: var(--group); }
+.role { color: var(--text); }
+.loc { margin-left: auto; padding-left: 18px; font-family: var(--mono); white-space: nowrap; }
+.loc a { color: inherit; }
+pre.code { margin: 0; padding: 7px 0; font: 13px/1.55 var(--mono); tab-size: 4; }
+.ln { display: block; min-height: 1.55em; padding-right: 16px; white-space: pre; }
+.ln .no { display: inline-block; width: 3.4em; padding-right: 1em; text-align: right; color: var(--muted); opacity: .75; user-select: none; }
+.ln.hl { background: var(--hl); box-shadow: inset 3px 0 0 var(--node); }
+.omit { display: block; padding: 1px 0 1px 4.4em; color: var(--muted); font: italic 12px/1.6 system-ui, sans-serif; }
+.t-kw { color: var(--t-kw); } .t-str { color: var(--t-str); } .t-num { color: var(--t-num); }
+.t-ty { color: var(--t-ty); } .t-fn { color: var(--t-fn); } .t-com { color: var(--t-com); font-style: italic; }
+
+.group { border: 2px solid var(--group); border-radius: 16px; padding: 8px 6px 6px; background: color-mix(in srgb, var(--group) 6%, transparent); transition: border-color .25s; }
+.group .glabel { padding: 0 12px 2px; }
+.group .glanes { display: flex; align-items: center; gap: 100px; padding: 18px 26px 18px 30px; }
+.group > pre.code { padding: 0; }
+.dim { opacity: .2; }
+.group.dim { border-color: color-mix(in srgb, var(--group) 30%, transparent); }
+.group.dim > .glabel, .group.dim > pre.code { opacity: .3; }
+
+svg.edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.edge { transition: opacity .25s; }
+.edge .line { fill: none; stroke-width: 2; }
+.edge.call { color: var(--call); } .edge.data { color: var(--data); } .edge.type { color: var(--type); }
+.edge .line { stroke: currentColor; }
+.edge.data .line { stroke-dasharray: 8 5; }
+.edge.type .line { stroke-dasharray: 1 5; stroke-linecap: round; stroke-width: 2.4; }
+.edge .head { fill: currentColor; }
+.edge.faded { opacity: .1; }
+.edge.active .line { stroke-width: 3; }
+.edge.type.active .line { stroke-width: 3.2; }
+.edge .label { visibility: hidden; }
+.edge.active .label, .edge.inferred .label { visibility: visible; }
+.edge .label rect { fill: var(--surface); stroke: currentColor; stroke-width: 1.2; }
+.edge .label text { fill: var(--text); font: 600 11.5px system-ui, sans-serif; }
+.connector { stroke: var(--note-edge); stroke-width: 1.6; fill: none; }
+.connector-dot { fill: var(--note-edge); }
+
+.notes { position: absolute; left: 0; top: 0; }
+.stack { position: absolute; inset: 0; z-index: 2; overflow: auto; padding: 12px 14px 28px; background: var(--bg); }
+.stack > * { max-width: 920px; margin-left: auto; margin-right: auto; }
+.stack-bar { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
+.stack .item { margin-bottom: 10px; }
+.stack .ctx { margin: 0 0 4px 2px; font-size: 12px; color: var(--muted); }
+.stack .node, .stack .group { min-width: 0; }
+.stack .ln { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: 4.4em; text-indent: -4.4em; }
+.stack .note { position: static; width: auto; max-width: none; margin: 8px 0 0 14px; box-shadow: none; }
+.stack .note .at { font-weight: 650; }
+.stack .rel { margin: 4px 0 12px 16px; padding: 2px 0 2px 12px; border-left: 3px solid currentColor; font-size: 13px; }
+.stack .rel.call { color: var(--call); } .stack .rel.data { color: var(--data); border-left-style: dashed; }
+.stack .rel.type { color: var(--type); border-left-style: dotted; }
+.stack .rel span { color: var(--text); }
+.note {
+  position: absolute; width: max-content; max-width: 300px; padding: 8px 11px; font-size: 13.5px; line-height: 1.42;
+  background: var(--note-bg); border: 1px solid var(--line); border-left: 4px solid var(--note-edge); border-radius: 8px;
+  box-shadow: 0 8px 24px var(--shadow); cursor: auto;
+}
+
+.edgelist { position: absolute; top: 0; right: 0; bottom: 0; width: min(430px, 100%); overflow: auto; padding: 12px 14px 20px; background: var(--surface); border-left: 1px solid var(--line); z-index: 3; }
+.edgelist h2 { font-size: 15px; margin: 2px 0 4px; }
+.edgelist > p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.edgelist ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.edgelist li button { display: block; width: 100%; text-align: left; padding: 7px 10px; line-height: 1.4; }
+.edgelist .ekind { font-size: 11.5px; font-weight: 650; text-transform: uppercase; letter-spacing: .03em; }
+.edgelist .ekind.call { color: var(--call); } .edgelist .ekind.data { color: var(--data); } .edgelist .ekind.type { color: var(--type); }
+.edgelist .where { color: var(--muted); font-size: 12px; }
+
+.story { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 14px; align-items: center; padding: 10px 16px 8px; background: var(--surface); border-top: 1px solid var(--line); }
+.story .body { min-width: 0; }
+.story .count { font-size: 12px; color: var(--muted); }
+.story h2 { font-size: 15.5px; margin: 0; }
+.story p { margin: 2px 0 0; font-size: 14px; max-width: 150ch; }
+.story .nav { min-width: 84px; min-height: 40px; font-size: 14px; }
+.dots { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.dots button { min-width: 26px; min-height: 26px; padding: 0 6px; border-radius: 13px; font-size: 11.5px; }
+.dots button[aria-current="step"] { background: var(--node); border-color: var(--node); color: var(--surface); font-weight: 700; }
+.hint { flex-basis: 100%; text-align: right; font-size: 12px; color: var(--muted); }
+@media (max-width: 700px) {
+  /* Narrow: the header scrolls away, the step area keeps most of the screen, navigation stays reachable. */
+  body { display: flex; flex-direction: column; height: auto; min-height: 100dvh; overflow: visible; }
+  .stage { flex: 1 0 60dvh; min-height: 280px; }
+  .story { position: sticky; bottom: 0; z-index: 4; grid-template-columns: 1fr 1fr; }
+  .story .body { grid-column: 1 / -1; grid-row: 1; }
+  .dots { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 2px; }
+  .hint { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .canvas.animate, .node, .edge, .group { transition: none; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1 id="title"></h1>
+    <p id="question"></p>
+    <p id="source-note"></p>
+  </div>
+  <div class="tools">
+    <div class="legend" aria-label="Legend">
+      <span><svg width="30" height="10" aria-hidden="true"><g class="edge call"><path class="line" d="M1,5 H22"/><path class="head" d="M29,5 L20,0.5 L20,9.5 Z"/></g></svg>call</span>
+      <span><svg width="30" height="10" aria-hidden="true"><g class="edge data"><path class="line" d="M1,5 H22"/><path class="head" d="M29,5 L20,0.5 L20,9.5 Z"/></g></svg>data access</span>
+      <span><svg width="30" height="10" aria-hidden="true"><g class="edge type"><path class="line" d="M2,5 H22"/><path class="head" d="M29,5 L20,0.5 L20,9.5 Z"/></g></svg>type reference</span>
+      <span><svg width="22" height="14" aria-hidden="true"><rect x="1" y="1" width="20" height="12" rx="4" fill="none" stroke="var(--group)" stroke-width="2"/></svg>contains</span>
+    </div>
+    <div class="zoom">
+      <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+      <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+      <button type="button" id="refit">Fit</button>
+      <button type="button" id="toggle-edges" aria-expanded="false" aria-controls="edgelist">Relationships</button>
+    </div>
+    <div class="hint">← → steps · drag the background or scroll to pan · Ctrl/⌘ + scroll to zoom · 0 overview</div>
+  </div>
+</header>
+<main class="stage">
+  <div class="viewport" id="viewport" aria-label="Code storyline map">
+    <div class="canvas" id="canvas">
+      <div class="lanes" id="lanes"></div>
+      <svg class="edges" id="edges" aria-hidden="true"><g id="edge-layer"></g><g id="connector-layer"></g></svg>
+      <div class="notes" id="notes"></div>
+    </div>
+  </div>
+  <div class="stack" id="stack" hidden aria-label="Code for this step, as a list"></div>
+  <aside class="edgelist" id="edgelist" hidden aria-label="Relationships as text">
+    <h2>Relationships</h2>
+    <p>Every arrow on the map, with the code that creates it. Select one to show it.</p>
+    <ol id="edge-items"></ol>
+  </aside>
+</main>
+<footer class="story">
+  <button type="button" class="nav" id="prev">← Back</button>
+  <div class="body" aria-live="polite">
+    <div class="count" id="count"></div>
+    <h2 id="step-title"></h2>
+    <p id="step-text"></p>
+    <ul class="sr-only" id="step-notes"></ul>
+  </div>
+  <button type="button" class="nav" id="next">Next →</button>
+  <nav class="dots" id="dots" aria-label="Steps"></nav>
+</footer>
+<pre id="storyline-check" hidden></pre>
+<script id="storyline-data" type="application/json">__STORYLINE_DATA__</script>
+<script>
+(() => {
+"use strict";
+const data = JSON.parse(document.getElementById("storyline-data").textContent);
+const $ = (id) => document.getElementById(id);
+const viewport = $("viewport"), canvas = $("canvas"), lanes = $("lanes");
+const edgeLayer = $("edge-layer"), connectorLayer = $("connector-layer"), notesLayer = $("notes");
+const SVG = "http://www.w3.org/2000/svg";
+const CODE_PX = 13, MIN_STEP_SCALE = 0.78, MAX_STEP_SCALE = 1.25;
+const nodes = new Map(data.nodes.map((n) => [n.id, n]));
+const groups = new Map(data.groups.map((g) => [g.id, g]));
+const edges = new Map(data.edges.map((e) => [e.id, e]));
+const blockEls = new Map();   // id -> element for nodes and groups
+const lineEls = new Map();    // "id:n" -> line element
+const rects = new Map();      // id -> {x, y, w, h} in canvas coordinates
+const lineY = new Map();      // "id:n" -> y center
+const edgeEls = new Map();
+let view = { x: 0, y: 0, s: 1 };
+let current = 0;
+let placedNotes = [];
+
+// ---- text helpers ----------------------------------------------------------
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const prose = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const nameOf = (id) => (nodes.get(id) || groups.get(id)).name;
+const HASH_COMMENTS = /^(py|python|sh|bash|zsh|rb|ruby|r|pl|perl|ya?ml|toml|ex|exs|elixir|nim|cr|crystal)$/i;
+const KEYWORDS = new Set(("abstract and as async await break case catch class const continue def default defer del do elif else enum " +
+  "except export extends false final finally fn for from func function go if impl implements import in instanceof interface is " +
+  "lambda let match mod module mut new nil none None not null of or override package pass private protected pub public raise " +
+  "readonly return self Self static struct super switch this throw throws trait true True False try type typeof undefined use " +
+  "val var void when where while with yield").split(" "));
+
+function highlight(text, lang) {
+  const re = HASH_COMMENTS.test(lang || "")
+    ? /(#.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\b\d[\d_]*(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g
+    : /(\/\/.*$|\/\*.*?\*\/)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b\d[\d_]*(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g;
+  let out = "", last = 0, m;
+  while ((m = re.exec(text))) {
+    const [tok, com, str, num, word] = m;
+    let cls = com ? "com" : str ? "str" : num ? "num" : "";
+    if (word) {
+      if (KEYWORDS.has(word)) cls = "kw";
+      else if (/^[A-Z]/.test(word)) cls = "ty";
+      else if (/^\s*\(/.test(text.slice(re.lastIndex))) cls = "fn";
+    }
+    out += esc(text.slice(last, m.index)) + (cls ? `<span class="t-${cls}">${esc(tok)}</span>` : esc(tok));
+    last = re.lastIndex;
+  }
+  return out + esc(text.slice(last));
+}
+
+// ---- build the map -----------------------------------------------------------
+// Lines arrive exactly as in the source. Only the display drops the indentation the block shares.
+function lineHTML(owner, line, lang, indent = 0) {
+  if (line.omit) {
+    const [a, b] = line.omit;
+    return `<span class="omit">⋯ ${a === b ? `line ${a}` : `lines ${a}–${b}`} omitted</span>`;
+  }
+  const no = line.n == null ? "" : line.n;
+  return `<span class="ln" data-owner="${esc(owner)}" data-n="${no}"><span class="no">${no}</span><span class="tx">${highlight(line.t.slice(indent), lang)}</span></span>`;
+}
+const leading = (t) => t.length - t.trimStart().length;
+
+function locText(file, numbers) {
+  if (!numbers.length) return file || "";
+  const range = numbers[0] === numbers[numbers.length - 1] ? `${numbers[0]}` : `${numbers[0]}–${numbers[numbers.length - 1]}`;
+  return file ? `${file}:${range}` : `lines ${range}`;
+}
+
+function locHTML(block, numbers) {
+  const text = esc(locText(block.file, numbers));
+  if (!text) return "";
+  return `<span class="loc">${block.href ? `<a href="${esc(block.href)}" target="_blank" rel="noopener">${text}</a>` : text}</span>`;
+}
+
+function renderNode(n) {
+  const el = document.createElement("section");
+  el.className = "node";
+  el.dataset.id = n.id;
+  el.setAttribute("aria-label", `${n.kind || "block"} ${n.name}${n.role ? `, ${n.role}` : ""}`);
+  const numbers = n.lines.filter((l) => l.n != null).map((l) => l.n);
+  el.innerHTML = `<div class="nhead">${n.kind ? `<span class="kind">${esc(n.kind)}</span>` : ""}` +
+    `${n.role ? `<span class="role">${esc(n.role)}</span>` : ""}${locHTML(n, numbers)}</div>` +
+    `<pre class="code">${n.lines.map((l) => lineHTML(n.id, l, n.lang, n.indent || 0)).join("")}</pre>`;
+  blockEls.set(n.id, el);
+  return el;
+}
+
+function renderGroup(g) {
+  const el = document.createElement("section");
+  el.className = "group";
+  el.dataset.id = g.id;
+  el.setAttribute("aria-label", `${g.kind} ${g.name}`);
+  const numbers = [g.header, g.footer].filter((p) => p && p.n != null).map((p) => p.n);
+  el.innerHTML = `<div class="glabel"><span class="kind">${esc(g.kind)}</span><span class="role">${esc(g.name)}</span>${locHTML(g, numbers)}</div>` +
+    (g.header ? `<pre class="code">${lineHTML(g.id, g.header, g.lang, leading(g.header.t))}</pre>` : "");
+  const inner = document.createElement("div");
+  inner.className = "glanes";
+  renderColumns(g.layout, inner);
+  el.appendChild(inner);
+  if (g.footer) el.insertAdjacentHTML("beforeend", `<pre class="code">${lineHTML(g.id, g.footer, g.lang, leading(g.footer.t))}</pre>`);
+  blockEls.set(g.id, el);
+  return el;
+}
+
+function renderColumns(layout, container) {
+  for (const column of layout) {
+    const col = document.createElement("div");
+    col.className = "col";
+    for (const id of column) col.appendChild(groups.has(id) ? renderGroup(groups.get(id)) : renderNode(nodes.get(id)));
+    container.appendChild(col);
+  }
+}
+
+// Offsets are layout positions, so they do not change with the camera transform.
+function offsetRect(el) {
+  let x = 0, y = 0, cur = el;
+  while (cur && cur !== canvas) { x += cur.offsetLeft; y += cur.offsetTop; cur = cur.offsetParent; }
+  return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+}
+
+function measure() {
+  for (const [id, el] of blockEls) rects.set(id, offsetRect(el));
+  for (const el of canvas.querySelectorAll(".ln[data-n]")) {
+    if (el.dataset.n === "") continue;
+    const key = `${el.dataset.owner}:${el.dataset.n}`;
+    lineEls.set(key, el);
+    const r = offsetRect(el);
+    lineY.set(key, r.y + r.h / 2);
+  }
+}
+
+const anchorY = (id, n) => lineY.get(`${id}:${n}`) ?? rects.get(id).y + 18;
+
+// ---- edges -------------------------------------------------------------------
+function rounded(points, radius = 10) {
+  let d = `M${points[0][0]},${points[0][1]}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [px, py] = points[i - 1], [cx, cy] = points[i], [nx, ny] = points[i + 1];
+    const r = Math.min(radius, Math.hypot(cx - px, cy - py) / 2, Math.hypot(nx - cx, ny - cy) / 2);
+    const ax = cx - Math.sign(cx - px) * r, ay = cy - Math.sign(cy - py) * r;
+    const bx = cx + Math.sign(nx - cx) * r, by = cy + Math.sign(ny - cy) * r;
+    d += ` L${ax},${ay} Q${cx},${cy} ${bx},${by}`;
+  }
+  const [lx, ly] = points[points.length - 1];
+  return `${d} L${lx},${ly}`;
+}
+
+function clearX(x, ya, yb, step, obstacles) {
+  const lo = Math.min(ya, yb), hi = Math.max(ya, yb);
+  for (let i = 0; i < 30; i++) {
+    const o = obstacles.find((r) => x > r.x - 10 && x < r.x + r.w + 10 && r.y < hi && r.y + r.h > lo);
+    if (!o) return x;
+    x = step > 0 ? o.x + o.w + 22 : o.x - 22;
+  }
+  return x;
+}
+
+let laneCount = 0, loopCount = 0;
+function route(e) {
+  const s = rects.get(e.from), t = rects.get(e.to);
+  const y1 = anchorY(e.from, e.from_line), y2 = anchorY(e.to, e.to_line);
+  const obstacles = data.nodes.filter((n) => n.id !== e.from && n.id !== e.to).map((n) => rects.get(n.id));
+  const x1 = s.x + s.w;
+  if (t.x >= x1 + 12) {
+    const x2 = t.x;
+    const between = obstacles.filter((o) => o.x < x2 && o.x + o.w > x1);
+    const lo = Math.min(y1, y2) - 12, hi = Math.max(y1, y2) + 12;
+    if (!between.some((o) => o.y < hi && o.y + o.h > lo)) {
+      const dx = Math.max(36, (x2 - x1) / 2);
+      return { d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, mid: [(x1 + x2) / 2, (y1 + y2) / 2], end: [x2, y2], dir: 1 };
+    }
+    const shift = 9 * (laneCount++ % 4);
+    const above = Math.min(...between.map((o) => o.y)) - 24 - shift;
+    const below = Math.max(...between.map((o) => o.y + o.h)) + 24 + shift;
+    const lane = Math.abs(above - y1) + Math.abs(above - y2) <= Math.abs(below - y1) + Math.abs(below - y2) ? above : below;
+    const xa = clearX(x1 + 26, y1, lane, 1, obstacles), xb = clearX(x2 - 26, lane, y2, -1, obstacles);
+    return { d: rounded([[x1, y1], [xa, y1], [xa, lane], [xb, lane], [xb, y2], [x2, y2]]), mid: [(xa + xb) / 2, lane], end: [x2, y2], dir: 1 };
+  }
+  if (t.x + t.w > s.x) {
+    // Same column: loop out of the right side and back into the target's right side.
+    const x2 = t.x + t.w;
+    const xa = clearX(Math.max(x1, x2) + 28 + 9 * (loopCount++ % 3), y1, y2, 1, obstacles);
+    return { d: rounded([[x1, y1], [xa, y1], [xa, y2], [x2, y2]]), mid: [xa, (y1 + y2) / 2], end: [x2, y2], dir: -1 };
+  }
+  // Backward edge (a cycle): go over the top of everything in between.
+  const x2 = t.x;
+  const between = [s, t, ...obstacles.filter((o) => o.x < x1 && o.x + o.w > x2)];
+  const lane = Math.min(...between.map((o) => o.y)) - 30 - 9 * (laneCount++ % 4);
+  const xa = clearX(x1 + 26, y1, lane, 1, obstacles), xb = clearX(x2 - 26, lane, y2, -1, obstacles);
+  return { d: rounded([[x1, y1], [xa, y1], [xa, lane], [xb, lane], [xb, y2], [x2, y2]]), mid: [(xa + xb) / 2, lane], end: [x2, y2], dir: 1 };
+}
+
+function svgEl(tag, attrs, parent) {
+  const el = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+  if (parent) parent.appendChild(el);
+  return el;
+}
+
+function edgeLabel(e) {
+  const text = e.label || { call: "calls", data: "reads or writes", type: "type" }[e.kind];
+  return e.inferred ? `inferred · ${text}` : text;
+}
+
+function drawEdges() {
+  for (const e of data.edges) {
+    const g = svgEl("g", { class: `edge ${e.kind}${e.inferred ? " inferred" : ""}`, "data-edge": e.id }, edgeLayer);
+    const r = route(e);
+    svgEl("path", { class: "line", d: r.d }, g);
+    const [ex, ey] = r.end, k = r.dir;
+    svgEl("path", { class: "head", d: `M${ex},${ey} L${ex - 11 * k},${ey - 6} L${ex - 11 * k},${ey + 6} Z` }, g);
+    const text = edgeLabel(e), w = text.length * 6.7 + 16;
+    const label = svgEl("g", { class: "label", transform: `translate(${r.mid[0] - w / 2},${r.mid[1] - 11})` }, g);
+    svgEl("rect", { width: w, height: 22, rx: 11 }, label);
+    svgEl("text", { x: w / 2, y: 15, "text-anchor": "middle" }, label).textContent = text;
+    edgeEls.set(e.id, g);
+  }
+}
+
+// ---- notes -------------------------------------------------------------------
+const overlaps = (a, b, pad = 0) => a.x < b.x + b.w + pad && a.x + a.w + pad > b.x && a.y < b.y + b.h + pad && a.y + a.h + pad > b.y;
+
+function blockersFor(step) {
+  const out = [];
+  for (const id of step.focus) {
+    if (nodes.has(id)) out.push(rects.get(id));
+    else {
+      const g = groups.get(id), r = rects.get(id);
+      // A focused group blocks only its label and header line, so its members stay usable.
+      const head = g.header ? lineY.get(`${id}:${g.header.n}`) : null;
+      out.push({ x: r.x, y: r.y, w: r.w, h: head ? head - r.y + 12 : 40 });
+    }
+  }
+  return out;
+}
+
+const PAD = 28;
+const fitScale = (box) => Math.min((viewport.clientWidth - 2 * PAD) / box.w, (viewport.clientHeight - 2 * PAD) / box.h);
+
+function placeNotes(step) {
+  notesLayer.textContent = "";
+  connectorLayer.textContent = "";
+  placedNotes = [];
+  if (!step) return;
+  const blockers = blockersFor(step);
+  const focusBoxes = step.focus.map((id) => focusBox(step, id));
+  for (const note of step.notes) {
+    const el = document.createElement("div");
+    el.className = "note";
+    el.innerHTML = prose(note.text);
+    notesLayer.appendChild(el);
+    const w = el.offsetWidth, h = el.offsetHeight, r = rects.get(note.node);
+    const ly = note.line == null ? r.y + 18 : anchorY(note.node, note.line);
+    const spots = {
+      right: [r.x + r.w + 28, ly - 18], left: [r.x - 28 - w, ly - 18],
+      below: [r.x + 14, r.y + r.h + 20], above: [r.x + 14, r.y - 20 - h],
+    };
+    const order = note.side ? [note.side, ...Object.keys(spots).filter((s) => s !== note.side)] : Object.keys(spots);
+    // Try each side; on a side already holding a note, stack below (or above) it.
+    const attempt = (s) => {
+      let [x, y] = spots[s];
+      for (let k = 0; k < 4; k++) {
+        const box = { x, y, w, h, stacked: k };
+        if (blockers.some((b) => overlaps(box, b, 8))) return null;
+        const hit = placedNotes.find((p) => overlaps(box, p.box, 8));
+        if (!hit) return box;
+        y = s === "above" ? hit.box.y - 8 - h : hit.box.y + hit.box.h + 8;
+      }
+      return null;
+    };
+    // Among free spots, keep the one that lets the camera stay closest in; ties keep side preference.
+    // A small penalty for stacking under another note keeps a connector from crossing that note.
+    let side = null, box = null, best = -1;
+    for (const s of order) {
+      const b = attempt(s);
+      if (!b) continue;
+      const score = Math.min(MAX_STEP_SCALE, fitScale(union([...focusBoxes, ...placedNotes.map((p) => p.box), b]))) - 0.02 * b.stacked;
+      if (score > best + 1e-6) { side = s; box = b; best = score; }
+    }
+    const clash = !side;
+    side = side || order[0];
+    box = box || { x: spots[side][0], y: spots[side][1], w, h };
+    const { x, y } = box;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    placedNotes.push({ node: note.node, box, clash });
+    let from, to;
+    if (side === "right") { from = [r.x + r.w, ly]; to = [x, Math.min(Math.max(ly, y + 10), y + h - 10)]; }
+    else if (side === "left") { from = [r.x, ly]; to = [x + w, Math.min(Math.max(ly, y + 10), y + h - 10)]; }
+    else if (side === "below") { from = [r.x + 34, r.y + r.h]; to = [x + 20, y]; }
+    else { from = [r.x + 34, r.y]; to = [x + 20, y + h]; }
+    svgEl("path", { class: "connector", d: `M${from[0]},${from[1]} L${to[0]},${to[1]}` }, connectorLayer);
+    svgEl("circle", { class: "connector-dot", cx: from[0], cy: from[1], r: 4 }, connectorLayer);
+  }
+}
+
+// ---- camera ------------------------------------------------------------------
+function applyView(animate) {
+  canvas.classList.toggle("animate", !!animate);
+  canvas.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+}
+
+function union(boxes) {
+  const x = Math.min(...boxes.map((b) => b.x)), y = Math.min(...boxes.map((b) => b.y));
+  return { x, y, w: Math.max(...boxes.map((b) => b.x + b.w)) - x, h: Math.max(...boxes.map((b) => b.y + b.h)) - y };
+}
+
+function fit(box, minS, maxS, animate) {
+  const vw = viewport.clientWidth, vh = viewport.clientHeight, pad = PAD;
+  const s = Math.min(maxS, Math.max(minS, fitScale(box)));
+  // When the box is too big at a readable scale, start where reading starts: its left and top edges.
+  const x = box.w * s > vw - 2 * pad ? pad - box.x * s : (vw - box.w * s) / 2 - box.x * s;
+  const y = box.h * s > vh - 2 * pad ? pad - box.y * s : (vh - box.h * s) / 2 - box.y * s;
+  view = { x, y, s };
+  applyView(animate);
+}
+
+// A focused group is framed by its highlighted lines; the whole class can be far larger than the story needs.
+function focusBox(step, id) {
+  if (!groups.has(id)) return rects.get(id);
+  const lines = (step.highlight[id] || []).map((n) => lineY.get(`${id}:${n}`)).filter((v) => v != null);
+  const r = rects.get(id);
+  return lines.length ? { x: r.x, y: Math.min(...lines) - 30, w: Math.min(r.w, 700), h: Math.max(...lines) - Math.min(...lines) + 60 } : r;
+}
+
+let framed = [];   // ids the camera frames in the current step
+let stackMode = false;
+function fitStep(step, animate) {
+  stackMode = false;
+  $("stack").hidden = true;
+  if (!step) {
+    framed = [];
+    fit({ x: 0, y: 0, w: lanes.offsetWidth, h: lanes.offsetHeight }, 0.05, 1, animate);
+    return;
+  }
+  const notes = placedNotes.map((p) => p.box);
+  framed = step.focus;
+  let box = union(framed.map((id) => focusBox(step, id)).concat(notes));
+  if (fitScale(box) < MIN_STEP_SCALE) {
+    // Too far apart to read together: frame the blocks that carry this step's notes.
+    const noted = [...new Set(placedNotes.map((p) => p.node))];
+    framed = noted.length ? noted : step.focus.slice(0, 1);
+    box = union(framed.map((id) => focusBox(step, id)).concat(notes));
+    // Still too wide or tall (a narrow window): list the step's code instead of clipping it.
+    if (fitScale(box) < MIN_STEP_SCALE) {
+      stackMode = true;
+      framed = step.focus;
+      renderStack(step);
+    }
+  }
+  fit(box, MIN_STEP_SCALE, MAX_STEP_SCALE, animate);
+}
+
+function relRow(e) {
+  return `<div class="rel ${e.kind}"><b>${e.inferred ? "inferred " : ""}${e.kind}</b> <span><code>${esc(nameOf(e.from))}</code> → ` +
+    `<code>${esc(nameOf(e.to))}</code>${e.label ? ` · ${esc(e.label)}` : ""} · line ${e.from_line ?? "?"}: <code>${esc(e.evidence)}</code></span></div>`;
+}
+
+function renderStack(step) {
+  const out = $("stack");
+  out.innerHTML = `<div class="stack-bar">This step does not fit the map at a readable size, so its code is listed in reading order.` +
+    ` <button type="button" id="stack-map">Show on map</button></div>`;
+  $("stack-map").addEventListener("click", () => { stackMode = false; out.hidden = true; });
+  const stepEdges = step.edges.map((id) => edges.get(id)), shown = new Set(), done = new Set();
+  const rows = (pick) => stepEdges.filter((e) => !done.has(e.id) && pick(e)).map((e) => (done.add(e.id), relRow(e))).join("");
+  for (const id of step.focus) {
+    out.insertAdjacentHTML("beforeend", rows((e) => e.to === id && shown.has(e.from)));
+    const item = document.createElement("div");
+    item.className = "item";
+    const owner = data.parent[id];
+    if (owner) item.innerHTML = `<div class="ctx">in ${esc(groups.get(owner).kind)} <code>${esc(groups.get(owner).name)}</code></div>`;
+    const el = blockEls.get(id);
+    let copy = el.cloneNode(true);
+    if (groups.has(id)) {   // a focused container: show its label and opening line, not every member
+      copy = el.cloneNode(false);
+      for (const part of el.querySelectorAll(":scope > .glabel, :scope > pre.code")) copy.appendChild(part.cloneNode(true));
+    }
+    copy.classList.remove("dim");
+    item.appendChild(copy);
+    for (const n of step.notes.filter((x) => x.node === id).sort((a, b) => (a.line ?? 0) - (b.line ?? 0))) {
+      item.insertAdjacentHTML("beforeend", `<div class="note">${n.line != null ? `<span class="at">Line ${n.line}:</span> ` : ""}${prose(n.text)}</div>`);
+    }
+    out.appendChild(item);
+    shown.add(id);
+    out.insertAdjacentHTML("beforeend", rows((e) => e.from === id && shown.has(e.to)));
+  }
+  out.insertAdjacentHTML("beforeend", rows(() => true));
+  out.hidden = false;
+  out.scrollTop = 0;
+}
+
+function zoomAt(px, py, factor) {
+  const s = Math.min(2.5, Math.max(0.05, view.s * factor));
+  view = { x: px - (px - view.x) * (s / view.s), y: py - (py - view.y) * (s / view.s), s };
+  applyView(false);
+}
+
+// ---- steps -------------------------------------------------------------------
+function describeEdge(e) {
+  const verb = { call: "calls", data: "accesses data in", type: "refers to the type" }[e.kind];
+  return `${nameOf(e.from)} ${verb} ${nameOf(e.to)}`;
+}
+
+let currentStep = null;
+function render(step, label) {
+  currentStep = step;
+  const focus = new Set(step ? step.focus : []);
+  const active = new Set(step ? step.edges : []);
+  // blockEls holds member nodes before their group, so a group sees its members' new state.
+  for (const [id, el] of blockEls) {
+    let lit = !step || focus.has(id);
+    if (!lit && groups.has(id)) lit = el.querySelector(".node:not(.dim)") !== null || [...focus].some((f) => data.parent[f] === id);
+    el.classList.toggle("dim", !lit);
+  }
+  for (const el of canvas.querySelectorAll(".ln.hl")) el.classList.remove("hl");
+  if (step) {
+    for (const [id, ns] of Object.entries(step.highlight)) {
+      for (const n of ns) lineEls.get(`${id}:${n}`)?.classList.add("hl");
+    }
+  }
+  for (const [id, g] of edgeEls) {
+    g.classList.toggle("active", active.has(id));
+    g.classList.toggle("faded", !!step && !active.has(id));
+  }
+  placeNotes(step);
+  $("count").textContent = label;
+  $("step-title").innerHTML = step ? prose(step.title) : "Overview";
+  $("step-text").innerHTML = prose(step ? step.text : data.answer || "Read the map from left to right. Use Next to follow it one relationship at a time.");
+  $("step-notes").innerHTML = (step ? step.notes : []).map((n) => `<li>${esc(nameOf(n.node))}${n.line != null ? `, line ${n.line}` : ""}: ${prose(n.text)}</li>`).join("");
+}
+
+function show(index, animate = true) {
+  current = Math.max(0, Math.min(data.steps.length, index));
+  const step = current === 0 ? null : data.steps[current - 1];
+  render(step, current === 0 ? `Overview · ${data.steps.length} steps` : `Step ${current} of ${data.steps.length}`);
+  fitStep(step, animate);
+  $("prev").disabled = current === 0;
+  $("next").disabled = current === data.steps.length;
+  for (const b of $("dots").children) {
+    if (Number(b.dataset.step) === current) b.setAttribute("aria-current", "step");
+    else b.removeAttribute("aria-current");
+  }
+  if (!location.search.includes("check")) history.replaceState(null, "", `#step=${current}`);
+}
+
+function showEdge(e) {
+  const step = {
+    title: describeEdge(e),
+    text: `${e.inferred ? "Inferred " : ""}${e.kind} edge. Evidence in \`${nameOf(e.from)}\`: \`${e.evidence}\``,
+    focus: [e.from, e.to], edges: [e.id], notes: [],
+    highlight: { [e.from]: e.from_line == null ? [] : [e.from_line], [e.to]: e.to_line == null ? [] : [e.to_line] },
+  };
+  render(step, "Relationship");
+  fitStep(step, true);
+}
+
+// ---- self-check (?check) -----------------------------------------------------
+function visibleFraction(b) {
+  const vw = viewport.clientWidth, vh = viewport.clientHeight;
+  const x = b.x * view.s + view.x, y = b.y * view.s + view.y, w = b.w * view.s, h = b.h * view.s;
+  const iw = Math.max(0, Math.min(x + w, vw) - Math.max(x, 0)), ih = Math.max(0, Math.min(y + h, vh) - Math.max(y, 0));
+  return w * h ? (iw * ih) / (w * h) : 0;
+}
+
+function viewIssues(label, step) {
+  const issues = [];
+  if (!step) return issues;
+  if (!$("stack").hidden) {   // check what is on screen: the list, or the map after "Show on map"
+    const list = $("stack");
+    if (list.scrollWidth > list.clientWidth + 1) issues.push(`${label}: the stacked list scrolls sideways`);
+    return issues;
+  }
+  const px = +(CODE_PX * view.s).toFixed(1);
+  if (px < 10) issues.push(`${label}: code renders at ${px}px; focus fewer or closer blocks`);
+  for (const [id, ns] of Object.entries(step.highlight)) {
+    if (!framed.includes(id)) continue;
+    for (const n of ns) {
+      const text = lineEls.get(`${id}:${n}`)?.querySelector(".tx");
+      if (!text || !text.offsetWidth) continue;
+      const seen = visibleFraction(offsetRect(text));   // the whole rendered text, not its first characters
+      if (seen < 0.999) issues.push(`${label}: highlighted line ${n} of ${id} is ${seen ? `clipped (${Math.round(seen * 100)}% visible)` : "outside the view"}`);
+    }
+  }
+  for (const p of placedNotes) {
+    if (p.clash) issues.push(`${label}: note on ${p.node} overlaps focused code or another note`);
+    if (visibleFraction(p.box) < 0.99) issues.push(`${label}: note on ${p.node} is outside the view`);
+  }
+  return issues;
+}
+
+function selfCheck() {
+  const issues = [], views = [];
+  for (const g of edgeEls.values()) {
+    if (/NaN|Infinity/.test(g.querySelector(".line").getAttribute("d"))) issues.push(`edge ${g.dataset.edge}: invalid geometry`);
+  }
+  for (let i = 0; i <= data.steps.length; i++) {
+    show(i, false);
+    const step = i ? data.steps[i - 1] : null;
+    views.push({
+      step: i, mode: stackMode ? "stack" : "map", scale: +view.s.toFixed(3), framed: step ? framed : [],
+      outside: step && !stackMode ? step.focus.filter((id) => !framed.includes(id)) : [],
+    });
+    issues.push(...viewIssues(`step ${i}`, step));
+  }
+  show(0, false);
+  return { viewport: [viewport.clientWidth, viewport.clientHeight], views, issues, edges_drawn: edgeEls.size };
+}
+
+// For browser tools: storyline.check() runs every step; storyline.issues() checks the view as it is now.
+window.storyline = { show, check: selfCheck, issues: () => viewIssues("current view", currentStep) };
+
+// ---- wiring --------------------------------------------------------------------
+function init() {
+  $("title").textContent = data.title;
+  $("question").innerHTML = prose(data.question);
+  $("source-note").innerHTML = prose(data.source_note || "");
+  $("source-note").hidden = !data.source_note;
+  renderColumns(data.layout, lanes);
+  measure();
+  drawEdges();
+
+  const dots = $("dots");
+  for (let i = 0; i <= data.steps.length; i++) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.step = i;
+    b.textContent = i === 0 ? "◎" : i;
+    const plain = i === 0 ? "Overview" : `Step ${i}: ${data.steps[i - 1].title.replace(/`/g, "")}`;
+    b.setAttribute("aria-label", plain);
+    b.title = plain;
+    b.addEventListener("click", () => show(i));
+    dots.appendChild(b);
+  }
+  $("edge-items").innerHTML = data.edges.map((e) => {
+    const file = (nodes.get(e.from) || groups.get(e.from)).file;
+    const where = e.from_line == null ? "" : ` · ${esc(file ? `${file}:${e.from_line}` : `line ${e.from_line}`)}`;
+    return `<li><button type="button" data-edge="${esc(e.id)}"><span class="ekind ${e.kind}">${e.inferred ? "inferred " : ""}${e.kind}</span> ` +
+      `<b>${esc(nameOf(e.from))}</b> → <b>${esc(nameOf(e.to))}</b>${e.label ? ` · ${esc(e.label)}` : ""}<br>` +
+      `<code>${esc(e.evidence)}</code><span class="where">${where}</span>` +
+      (e.binding ? `<br><span class="where">bound by ${esc(e.binding.file || "")}:${e.binding.line}</span> <code>${esc(e.binding.text)}</code>` : "") +
+      `</button></li>`;
+  }).join("");
+  $("edge-items").addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-edge]");
+    if (b) showEdge(edges.get(b.dataset.edge));
+  });
+  $("toggle-edges").addEventListener("click", () => {
+    const panel = $("edgelist"), open = panel.hidden;
+    panel.hidden = !open;
+    $("toggle-edges").setAttribute("aria-expanded", String(open));
+  });
+  $("prev").addEventListener("click", () => show(current - 1));
+  $("next").addEventListener("click", () => show(current + 1));
+  $("refit").addEventListener("click", () => show(current));
+  const centre = () => [viewport.clientWidth / 2, viewport.clientHeight / 2];
+  $("zoom-in").addEventListener("click", () => zoomAt(...centre(), 1.25));
+  $("zoom-out").addEventListener("click", () => zoomAt(...centre(), 0.8));
+
+  let drag = null;
+  viewport.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0 || ev.target.closest(".node, .note, a, button")) return;
+    drag = { x: ev.clientX, y: ev.clientY, vx: view.x, vy: view.y };
+    viewport.setPointerCapture(ev.pointerId);
+    viewport.classList.add("dragging");
+  });
+  viewport.addEventListener("pointermove", (ev) => {
+    if (!drag) return;
+    view = { ...view, x: drag.vx + ev.clientX - drag.x, y: drag.vy + ev.clientY - drag.y };
+    applyView(false);
+  });
+  const stop = () => { drag = null; viewport.classList.remove("dragging"); };
+  viewport.addEventListener("pointerup", stop);
+  viewport.addEventListener("pointercancel", stop);
+  viewport.addEventListener("wheel", (ev) => {
+    ev.preventDefault();
+    if (ev.ctrlKey || ev.metaKey) {
+      const r = viewport.getBoundingClientRect();
+      zoomAt(ev.clientX - r.left, ev.clientY - r.top, Math.exp(-ev.deltaY * 0.01));
+    } else {
+      view = { ...view, x: view.x - ev.deltaX, y: view.y - ev.deltaY };
+      applyView(false);
+    }
+  }, { passive: false });
+  document.addEventListener("keydown", (ev) => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    const pan = (dx, dy) => { view = { ...view, x: view.x + dx, y: view.y + dy }; applyView(false); };
+    if (ev.shiftKey && ev.key.startsWith("Arrow")) {
+      const d = 120;
+      pan(ev.key === "ArrowLeft" ? d : ev.key === "ArrowRight" ? -d : 0, ev.key === "ArrowUp" ? d : ev.key === "ArrowDown" ? -d : 0);
+    } else if (ev.key === "ArrowRight") show(current + 1);
+    else if (ev.key === "ArrowLeft") show(current - 1);
+    else if (ev.key === "Home" || ev.key === "0") show(0);
+    else if (ev.key === "End") show(data.steps.length);
+    else if (ev.key === "+" || ev.key === "=") zoomAt(...centre(), 1.25);
+    else if (ev.key === "-") zoomAt(...centre(), 0.8);
+    else return;
+    ev.preventDefault();
+  });
+  let resizeTimer;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => show(current, false), 120); });
+
+  if (new URLSearchParams(location.search).has("check")) {
+    const out = $("storyline-check");
+    out.textContent = JSON.stringify(selfCheck());
+    document.documentElement.dataset.check = "done";
+    return;
+  }
+  const fromHash = Number((location.hash.match(/step=(\d+)/) || [])[1] || 0);
+  show(fromHash, false);
+}
+
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(init);
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 ---
 name: unslop
-description: Rewrite or review human-facing prose to remove generic AI mannerisms while preserving meaning, facts, uncertainty, citations, intended voice, and project conventions. Use when the user asks to unslop, humanize, de-AI, tighten, make natural, reduce filler, improve tone, or review substantial prose such as explanations, messages, reports, product copy, PR text, or commit text. Do not apply to code, quotations, or machine-readable data unless requested. Writing project documentation belongs to write-docs when installed; agent instructions belong to writing-for-agents.
+description: Rewrite or review human-facing prose to remove generic AI mannerisms while preserving meaning, facts, uncertainty, citations, intended voice, and project conventions. Use when the user asks to unslop, humanize, de-AI, tighten, make natural, reduce filler, improve tone, or review substantial prose such as explanations, messages, reports, product copy, PR text, or commit text. Do not apply to code, quotations, or machine-readable data unless requested. Writing project documentation belongs to write-docs when installed; agent instructions belong to writing-for-agents; UI and visual AI-slop cleanup belongs to design-unslop.
 license: MIT
 compatibility: Optional scanner requires Python 3.11+; manual review works without Python.
 metadata:
@@ -12,7 +12,7 @@ metadata:
 
 Make the writing sound deliberate, specific, and natural for its actual reader. Remove model habits without manufacturing a personality.
 
-Honor standing user preferences to apply this skill to all user-facing prose. That preference does not require loading a documentation or instruction-authoring workflow for an ordinary response. write-docs, when installed, owns human project documentation; writing-for-agents owns instructions addressed to agents.
+Honor the user's standing preference about which prose gets this skill. That preference does not require loading a documentation or instruction-authoring workflow for an ordinary response. write-docs, when installed, owns human project documentation; writing-for-agents owns instructions addressed to agents.
 
 ## Precedence and fidelity
 

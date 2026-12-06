@@ -5,12 +5,12 @@ Agent skills I use with Claude Code and Codex CLI. Each folder under `skills/` i
 | Skill | What it does |
 |---|---|
 | [`be-bold`](skills/be-bold/SKILL.md) | Pursue a result that sounds unreasonable by an approach normally ruled out as too much work, such as a full rewrite or replacing a core assumption. |
-| [`codex-counsel`](skills/codex-counsel/SKILL.md) | Consult OpenAI's Codex CLI (a different model family; default model gpt-6-astra) for an independent, read-only second opinion. |
-| [`codex-implementer`](skills/codex-implementer/SKILL.md) | Delegate hands-on implementation to OpenAI's Codex CLI (a GPT-family coding worker; default model gpt-6-astra) while Claude stays the manager: Claude writes a scoped ticket with checkable acceptance criteria, Codex edits files in a workspace-write sandbox, and Claude reviews the diff, runs the checks, and iterates until it lands. |
-| [`codex-sol`](skills/codex-sol/SKILL.md) | Delegate bounded research, analysis, codebase scouting, or audits to GPT-6.1 Sol through Codex CLI in Fast mode. |
+| [`code-storyline`](skills/code-storyline/SKILL.md) | Explain how code works as a code storyline, which splits the actual source into readable code blocks, arranges them left to right from an entry point, connects them with labeled call, data-access, and type arrows, and walks through one relationship at a time. |
 | [`commit-message`](skills/commit-message/SKILL.md) | Draft conventional commit messages from staged changes. |
+| [`council`](skills/council/SKILL.md) | Convene the user's council, five frontier models on three harnesses, for independent answers to one hard question, then weigh the answers into a decision. |
 | [`design-motion-principles`](skills/design-motion-principles/SKILL.md) | Implement or audit UI animation and motion, drawing on Emil Kowalski, Jakub Krehel, and Jhey Tompkins: transitions, animated hover states, micro-interactions, enter/exit animations, gestures, and reduced-motion fallbacks in React, Framer Motion, CSS, or HTML. |
-| [`design-taste-frontend`](skills/design-taste-frontend/SKILL.md) | Anti-slop frontend skill for landing pages, portfolios, and redesigns. |
+| [`design-taste-frontend`](skills/design-taste-frontend/SKILL.md) | Anti-slop frontend skill for greenfield landing pages, portfolios, and full redesigns. |
+| [`design-unslop`](skills/design-unslop/SKILL.md) | Audit or refactor web UI code and rendered interfaces to remove stacked AI-generated design tells across layout, typography, color, UI copy, motion, and decorative graphics while preserving functionality, accessibility, and real brand systems. |
 | [`emil-design-eng`](skills/emil-design-eng/SKILL.md) | Apply Emil Kowalski-inspired UI restraint and component polish when that style is requested, or consult a focused supporting recipe. |
 | [`frontend-craft`](skills/frontend-craft/SKILL.md) | Build, refine, redesign, or audit web interfaces with WCAG 2.2 accessibility: components, pages, settings or onboarding screens, dashboards, data tables, design systems, responsive layouts, and data visualizations. |
 | [`handoff`](skills/handoff/SKILL.md) | Compact the current conversation into a concise handoff for another agent. |
@@ -28,8 +28,6 @@ Copy or symlink a skill folder into your agent's skills directory:
 ln -s "$PWD/skills/unslop" ~/.claude/skills/unslop   # Claude Code
 ln -s "$PWD/skills/unslop" ~/.codex/skills/unslop    # Codex CLI
 ```
-
-`codex-counsel`, `codex-implementer`, and `codex-sol` call the Codex CLI from another agent, so install them in Claude Code, not in Codex.
 
 ## Licenses
 

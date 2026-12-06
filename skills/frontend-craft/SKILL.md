@@ -1,6 +1,17 @@
 ---
 name: frontend-craft
-description: Build, refine, redesign, or audit web interfaces with WCAG 2.2 accessibility: components, pages, settings or onboarding screens, dashboards, data tables, design systems, responsive layouts, and data visualizations. Use whenever the user builds or improves a web UI, even without saying "design", e.g. "make this page look better", "build a settings screen", "tighten the spacing", "why does my app look so plain", or "make it look less AI-generated". Also use to extract design direction from a screenshot or URL, turn a mockup into code, or run a design, UX, or accessibility review. Owns general frontend work; overall landing-page or portfolio brand direction belongs to design-taste-frontend, animation behavior to design-motion-principles.
+description: >-
+  Build, refine, redesign, or audit web interfaces with WCAG 2.2 accessibility:
+  components, pages, settings or onboarding screens, dashboards, data tables,
+  design systems, responsive layouts, and data visualizations. Use whenever the
+  user builds or improves a web UI, even without saying "design", e.g. "make
+  this page look better", "build a settings screen", "tighten the spacing", or
+  "why does my app look so plain". Also use to extract design direction from a
+  screenshot or URL, turn a mockup into code, or run a design, UX, or
+  accessibility review. Owns general frontend work; overall landing-page or
+  portfolio brand direction belongs to design-taste-frontend, animation behavior
+  to design-motion-principles, and forensic AI-slop audits or de-slop passes to
+  design-unslop.
 license: MIT
 ---
 
